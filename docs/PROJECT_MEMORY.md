@@ -309,7 +309,11 @@ All models use guarded registration (`mongoose.models.<Name> || mongoose.model(.
   - `npm --prefix client test`: **`1 passed (1)` file, `5 passed (5)` tests** (`19.01s`).
   - `npm --prefix client run build`: **Succeeded** (`vite v6.4.6`, CSS 23.63 kB, JS 756.52 kB).
   - **Live Browser Verification (`http://localhost:5173`):** Login redirect, Dashboard KPIs (`1` project, `4` deployments, `1` promoted, `1` on hold, `1` rejected, `33.3%` decision ratio), 3 Recharts charts, `/deployments`, `/evaluations` (`PROMOTE`/`REJECT`/`HOLD`), `/compare`, `/policies`, `/approvals` (disabled `"Reviewer Only"` buttons for developer + 1 reviewer approval audit log), `/settings` (`API Health: healthy`, `MongoDB: Connected`). **0 console errors, 0 failed HTTP requests.**
-- **Pending Tasks:** Optional screenshots in `README.md`, final GitHub commit & push (not deployed/hosted yet per request).
+- **Final Submission Prep (2026-12-26):**
+  - Caught & fixed reviewer visibility bug in `server/src/controllers/evaluation.controller.js`: `reviewer`/`admin` accounts can now list & inspect evaluations pending review while developers remain strictly isolated to `ownerId`. Re-verified with `npm --prefix server test` (`49/49` passing) and live browser check as `reviewer@shopease.dev` (all 3 ShopEase evaluations `HOLD`/`REJECT`/`PROMOTE` visible with enabled `"Record Decision"` buttons).
+  - Created [INTERVIEW_PREPARATION.md](file:///c:/Users/arjun/OneDrive/Desktop/SW/docs/INTERVIEW_PREPARATION.md) with 1-minute intro, architecture walkthrough, algorithms, RBAC, Code0 summary, and 15 technical Q&As.
+  - Saved genuine live browser screenshots to `docs/screenshots/` and linked them in `README.md`.
+- **Pending Tasks:** Final GitHub push (not deployed/hosted per request).
 
 ---
 

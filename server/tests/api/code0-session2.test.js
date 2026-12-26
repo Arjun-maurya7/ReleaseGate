@@ -201,6 +201,18 @@ describe('Code0 Review Session 2 Remediation (RG-01 through RG-10)', () => {
       .send({ evaluationId: ev._id, action: 'approved', comment: 'Self approving my release' });
     expect(selfApprove.status).toBe(403);
 
+    // Separate reviewer can list & inspect the evaluation before approving -> 200
+    const reviewerList = await request(app)
+      .get('/api/evaluations')
+      .set('Authorization', `Bearer ${reviewer.token}`);
+    expect(reviewerList.status).toBe(200);
+    expect(reviewerList.body.data.some((e) => e._id === ev._id)).toBe(true);
+
+    const reviewerGet = await request(app)
+      .get(`/api/evaluations/${ev._id}`)
+      .set('Authorization', `Bearer ${reviewer.token}`);
+    expect(reviewerGet.status).toBe(200);
+
     // Separate reviewer can approve -> 201
     const reviewerApprove = await request(app)
       .post('/api/approvals')

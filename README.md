@@ -174,7 +174,15 @@ Full finding-by-finding logs are maintained in [docs/CODE0_FINDINGS.md](docs/COD
 
 ## Screenshots
 
-*Add screenshots of the Dashboard, Deployment Evaluation Detail (`PROMOTE` / `REJECT` / `HOLD`), Baseline Comparison, Policies, and Approvals screens here before final submission.*
+Genuine screenshots captured from the live running application (`http://localhost:5173`):
+
+### Release Evaluations — Reviewer View (`PROMOTE`, `REJECT`, `HOLD`)
+![Release Evaluations — Reviewer View](docs/screenshots/evaluations-reviewer.png)
+
+### Settings & Live API / MongoDB Health
+![Settings and System Health](docs/screenshots/settings-system-health.png)
+
+> **Tip:** To capture additional screens (`Dashboard`, `Deployments`, `Compare`, `Policies`, `Approvals`) for your final PDF/presentation, sign in at `http://localhost:5173` with `demo@shopease.dev` / `Password123!` (developer) or `reviewer@shopease.dev` / `Password123!` (reviewer) and save them into `docs/screenshots/`.
 
 ---
 

@@ -22,7 +22,10 @@ export const runEvaluation = asyncHandler(async (req, res) => {
 
 export const listEvaluations = asyncHandler(async (req, res) => {
   const { page, limit, projectId, deploymentId, decision } = req.validated.query;
-  const filter = { ownerId: req.user._id };
+  // Developers see only their own evaluations; reviewers/admins can view evaluations for review
+  const filter = ['admin', 'reviewer'].includes(req.user.role)
+    ? {}
+    : { ownerId: req.user._id };
   if (projectId) filter.projectId = projectId;
   if (deploymentId) filter.deploymentId = deploymentId;
   if (decision) filter.decision = decision;
@@ -60,7 +63,10 @@ export const getEvaluationById = asyncHandler(async (req, res) => {
   if (!evaluation) {
     throw ApiError.notFound('Evaluation not found');
   }
-  if (!evaluation.ownerId.equals(req.user._id)) {
+  if (
+    !evaluation.ownerId.equals(req.user._id) &&
+    !['admin', 'reviewer'].includes(req.user.role)
+  ) {
     throw ApiError.forbidden('You do not have access to this evaluation');
   }
 

@@ -173,13 +173,39 @@ const evaluationSchema = new mongoose.Schema(
   }
 );
 
-// Protect historical evaluation evidence from accidental mutation
+// Protect historical evaluation evidence from document-save AND query-based mutation (RG-09)
 evaluationSchema.pre('save', function protectImmutability(next) {
   if (!this.isNew) {
     return next(new Error('Evaluation records are immutable and cannot be modified'));
   }
   return next();
 });
+
+const BLOCKED_UPDATE_OPS = [
+  'updateOne',
+  'updateMany',
+  'findOneAndUpdate',
+  'replaceOne',
+  'findOneAndReplace',
+];
+for (const op of BLOCKED_UPDATE_OPS) {
+  evaluationSchema.pre(op, function blockEvaluationUpdate(next) {
+    next(new Error(`Evaluation records are immutable: '${op}' is prohibited`));
+  });
+}
+
+const BLOCKED_DELETE_OPS = ['deleteOne', 'deleteMany', 'findOneAndDelete'];
+for (const op of BLOCKED_DELETE_OPS) {
+  evaluationSchema.pre(op, function blockEvaluationDelete(next) {
+    // Allow explicit internal cascade cleanup (e.g., project deletion or test reset)
+    if (this.getOptions()?.allowCascadeDelete === true) {
+      return next();
+    }
+    return next(
+      new Error(`Evaluation records are immutable audit evidence: '${op}' is prohibited`)
+    );
+  });
+}
 
 evaluationSchema.index({ deploymentId: 1, evaluatedAt: -1 });
 evaluationSchema.index({ projectId: 1, decision: 1, evaluatedAt: -1 });

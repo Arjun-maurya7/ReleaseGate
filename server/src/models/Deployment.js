@@ -92,7 +92,19 @@ const deploymentSchema = new mongoose.Schema(
 );
 
 deploymentSchema.index({ deploymentCode: 1 }, { unique: true });
-// Non-unique index so redeployments of the same version are supported and queryable in order
+// Enforces uniqueness per redeployment number while permitting legitimate
+// redeployments of the same version when redeploymentNumber increments.
+deploymentSchema.index(
+  {
+    projectId: 1,
+    serviceName: 1,
+    environment: 1,
+    version: 1,
+    redeploymentNumber: 1,
+  },
+  { unique: true, name: 'unique_deployment_version_redeployment' }
+);
+// Non-unique lookup index for listing redeployments of the same version chronologically
 deploymentSchema.index({
   projectId: 1,
   serviceName: 1,

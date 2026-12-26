@@ -1,0 +1,17 @@
+{
+  "note": "Synthetic demo metrics — degraded scenario (expected: REJECT)",
+  "samples": [
+    { "timestamp": "2026-12-26T11:00:00.000Z", "latencyMs": 455, "errorRate": 7.8, "cpuUsage": 76, "memoryUsage": 79, "throughput": 130, "requestCount": 980 },
+    { "timestamp": "2026-12-26T11:01:00.000Z", "latencyMs": 482, "errorRate": 8.2, "cpuUsage": 78, "memoryUsage": 81, "throughput": 124, "requestCount": 960 },
+    { "timestamp": "2026-12-26T11:02:00.000Z", "latencyMs": 505, "errorRate": 8.6, "cpuUsage": 80, "memoryUsage": 82, "throughput": 118, "requestCount": 950 },
+    { "timestamp": "2026-12-26T11:03:00.000Z", "latencyMs": 470, "errorRate": 8.0, "cpuUsage": 77, "memoryUsage": 80, "throughput": 126, "requestCount": 975 },
+    { "timestamp": "2026-12-26T11:04:00.000Z", "latencyMs": 495, "errorRate": 8.4, "cpuUsage": 79, "memoryUsage": 82, "throughput": 120, "requestCount": 955 },
+    { "timestamp": "2026-12-26T11:05:00.000Z", "latencyMs": 468, "errorRate": 7.9, "cpuUsage": 76, "memoryUsage": 80, "throughput": 128, "requestCount": 970 },
+    { "timestamp": "2026-12-26T11:06:00.000Z", "latencyMs": 512, "errorRate": 8.7, "cpuUsage": 81, "memoryUsage": 83, "throughput": 115, "requestCount": 940 },
+    { "timestamp": "2026-12-26T11:07:00.000Z", "latencyMs": 478, "errorRate": 8.1, "cpuUsage": 78, "memoryUsage": 81, "throughput": 125, "requestCount": 965 },
+    { "timestamp": "2026-12-26T11:08:00.000Z", "latencyMs": 490, "errorRate": 8.3, "cpuUsage": 79, "memoryUsage": 82, "throughput": 122, "requestCount": 960 },
+    { "timestamp": "2026-12-26T11:09:00.000Z", "latencyMs": 465, "errorRate": 7.8, "cpuUsage": 77, "memoryUsage": 79, "throughput": 129, "requestCount": 985 },
+    { "timestamp": "2026-12-26T11:10:00.000Z", "latencyMs": 502, "errorRate": 8.5, "cpuUsage": 80, "memoryUsage": 82, "throughput": 119, "requestCount": 950 },
+    { "timestamp": "2026-12-26T11:11:00.000Z", "latencyMs": 488, "errorRate": 8.3, "cpuUsage": 78, "memoryUsage": 81, "throughput": 123, "requestCount": 965 }
+  ]
+}

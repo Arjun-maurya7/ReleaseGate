@@ -1,5 +1,10 @@
 import mongoose from 'mongoose';
 import { Deployment, Metric } from '../models/index.js';
+import {
+  aggregateMetrics,
+  buildObservationWindow,
+} from '../services/metrics.service.js';
+import env from '../config/env.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { parseMetricsUploadBuffer } from '../utils/metricsParser.js';
@@ -27,7 +32,9 @@ const resolveOwnedDeployment = async (deploymentId, userId) => {
 
 /**
  * Validates every row independently, checks deployment/service consistency,
- * rejects in-batch and database duplicates, and persists all-or-nothing.
+ * rejects in-batch and database duplicates before writing, and performs
+ * best-effort compensating rollback if a concurrent duplicate-key error occurs
+ * during insertMany (standalone MongoDB does not support multi-document transactions).
  */
 const validateAndPersistBatch = async ({
   rows,
@@ -177,10 +184,35 @@ const validateAndPersistBatch = async ({
     }
   }
 
-  const inserted = await Metric.insertMany(
-    validDocs.map((item) => item.doc),
-    { ordered: true }
-  );
+  // Pre-assign ObjectIds so we can perform compensating cleanup if a concurrent
+  // write triggers a duplicate-key error on standalone MongoDB.
+  const docsToInsert = validDocs.map((item) => ({
+    _id: new mongoose.Types.ObjectId(),
+    ...item.doc,
+  }));
+
+  let inserted;
+  try {
+    inserted = await Metric.insertMany(docsToInsert, { ordered: true });
+  } catch (err) {
+    const isDuplicateKey =
+      err?.code === 11000 ||
+      err?.writeErrors?.some((w) => w?.err?.code === 11000 || w?.code === 11000);
+
+    if (isDuplicateKey) {
+      const attemptedIds = docsToInsert.map((d) => d._id);
+      const rollbackResult = await Metric.deleteMany({ _id: { $in: attemptedIds } });
+      throw ApiError.conflict(
+        'Batch rejected due to a concurrent duplicate metric sample.',
+        {
+          rolledBackCount: rollbackResult.deletedCount ?? 0,
+          persistenceGuarantee:
+            'compensating_rollback (standalone MongoDB does not guarantee multi-doc ACID transactions)',
+        }
+      );
+    }
+    throw err;
+  }
 
   return {
     deploymentId: deployment._id,
@@ -278,6 +310,50 @@ export const getDeploymentMetrics = asyncHandler(async (req, res) => {
       limit,
       total,
       pages: Math.ceil(total / limit) || 1,
+    },
+  });
+});
+
+export const getDeploymentMetricsAggregate = asyncHandler(async (req, res) => {
+  const { deploymentId } = req.validated.params;
+  const deployment = await resolveOwnedDeployment(deploymentId, req.user._id);
+
+  const durationMinutes =
+    req.validated.query.windowMinutes ?? env.defaultObservationWindowMinutes;
+  const minSampleCount =
+    req.validated.query.minSampleCount ?? env.defaultMinSampleCount;
+
+  const window = buildObservationWindow(deployment.deployedAt, durationMinutes);
+  const samples = await Metric.find({
+    deploymentId: deployment._id,
+    ownerId: req.user._id,
+    serviceName: deployment.serviceName,
+    ...(window
+      ? {
+          timestamp: {
+            $gte: new Date(window.start),
+            $lte: new Date(window.end),
+          },
+        }
+      : {}),
+  })
+    .sort({ timestamp: 1 })
+    .lean();
+
+  const summary = aggregateMetrics(samples, {
+    windowStart: window?.start,
+    windowEnd: window?.end,
+    minSampleCount,
+  });
+
+  res.status(200).json({
+    success: true,
+    data: {
+      deploymentId: deployment._id,
+      serviceName: deployment.serviceName,
+      version: deployment.version,
+      environment: deployment.environment,
+      ...summary,
     },
   });
 });

@@ -267,6 +267,14 @@ export const aggregateMetrics = (samples, options = {}) => {
   const throughputs = validSamples.map((s) => s.throughput);
 
   const avg = (arr) => arr.reduce((sum, v) => sum + v, 0) / arr.length;
+  // RG-10: Loop-based max avoids call-stack overflow from Math.max(...arr) on large datasets
+  const computeMax = (arr) => {
+    let max = -Infinity;
+    for (let i = 0; i < arr.length; i += 1) {
+      if (arr[i] > max) max = arr[i];
+    }
+    return max;
+  };
 
   // Weighted error rate when requestCount is provided on all samples and total > 0
   const allHaveRequestCount = validSamples.every(
@@ -297,9 +305,9 @@ export const aggregateMetrics = (samples, options = {}) => {
     p99Latency: calculatePercentile(latencies, 99),
     errorRate,
     avgCpuUsage: roundNumber(avg(cpus)),
-    maxCpuUsage: roundNumber(Math.max(...cpus)),
+    maxCpuUsage: roundNumber(computeMax(cpus)),
     avgMemoryUsage: roundNumber(avg(memories)),
-    maxMemoryUsage: roundNumber(Math.max(...memories)),
+    maxMemoryUsage: roundNumber(computeMax(memories)),
     avgThroughput: roundNumber(avg(throughputs)),
   };
 

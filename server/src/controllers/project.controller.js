@@ -112,19 +112,20 @@ export const deleteProject = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('You do not have access to this project');
   }
 
-  // Cascade cleanup of child records to avoid orphaned data
+  // Delete child records sequentially in dependency order BEFORE removing the
+  // parent Project so a mid-cleanup failure never orphans data under a missing project.
   const deployments = await Deployment.find({ projectId: project._id }).select('_id');
   const deploymentIds = deployments.map((d) => d._id);
 
-  await Promise.all([
-    Metric.deleteMany({ deploymentId: { $in: deploymentIds } }),
-    Approval.deleteMany({ projectId: project._id }),
-    Evaluation.deleteMany({ projectId: project._id }),
-    Deployment.deleteMany({ projectId: project._id }),
-    Service.deleteMany({ projectId: project._id }),
-    ReleasePolicy.deleteMany({ projectId: project._id }),
-    project.deleteOne(),
-  ]);
+  if (deploymentIds.length > 0) {
+    await Metric.deleteMany({ deploymentId: { $in: deploymentIds } });
+  }
+  await Approval.deleteMany({ projectId: project._id });
+  await Evaluation.deleteMany({ projectId: project._id }, { allowCascadeDelete: true });
+  await Deployment.deleteMany({ projectId: project._id });
+  await Service.deleteMany({ projectId: project._id });
+  await ReleasePolicy.deleteMany({ projectId: project._id });
+  await project.deleteOne();
 
   res.status(200).json({
     success: true,

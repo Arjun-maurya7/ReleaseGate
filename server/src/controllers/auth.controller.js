@@ -4,7 +4,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, role } = req.body;
+  const { name, email, password } = req.body;
 
   const existing = await User.findOne({ email });
   if (existing) {
@@ -12,11 +12,12 @@ export const register = asyncHandler(async (req, res) => {
   }
 
   const passwordHash = await User.hashPassword(password);
+  // Defense-in-depth: public registration always forces 'developer' regardless of payload
   const user = await User.create({
     name,
     email,
     passwordHash,
-    role,
+    role: 'developer',
   });
 
   const token = signAccessToken(user);

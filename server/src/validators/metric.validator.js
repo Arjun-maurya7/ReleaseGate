@@ -166,3 +166,19 @@ export const listMetricsQuerySchema = paginationQuerySchema.extend({
 export const deploymentIdParamSchema = z.object({
   deploymentId: objectIdSchema,
 });
+
+// RG-05: Strict bounded positive integer validation for aggregate query params
+export const aggregateMetricsQuerySchema = z.object({
+  windowMinutes: z.coerce
+    .number()
+    .int('windowMinutes must be an integer')
+    .min(1, 'windowMinutes must be at least 1')
+    .max(1440, 'windowMinutes cannot exceed 1440')
+    .optional(),
+  minSampleCount: z.coerce
+    .number()
+    .int('minSampleCount must be an integer')
+    .min(1, 'minSampleCount must be at least 1')
+    .max(10000, 'minSampleCount cannot exceed 10000')
+    .optional(),
+});

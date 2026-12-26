@@ -1,0 +1,8 @@
+{
+  "note": "Synthetic demo metrics — insufficient evidence scenario (expected: HOLD)",
+  "samples": [
+    { "timestamp": "2026-12-26T12:00:00.000Z", "latencyMs": 125, "errorRate": 0.5, "cpuUsage": 36, "memoryUsage": 43, "throughput": 232, "requestCount": 400 },
+    { "timestamp": "2026-12-26T12:01:00.000Z", "latencyMs": 131, "errorRate": 0.6, "cpuUsage": 38, "memoryUsage": 44, "throughput": 228, "requestCount": 390 },
+    { "timestamp": "2026-12-26T12:02:00.000Z", "latencyMs": 127, "errorRate": 0.5, "cpuUsage": 37, "memoryUsage": 43, "throughput": 230, "requestCount": 410 }
+  ]
+}

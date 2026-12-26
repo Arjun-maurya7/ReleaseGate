@@ -1,0 +1,17 @@
+{
+  "note": "Synthetic demo metrics — healthy scenario (expected: PROMOTE)",
+  "samples": [
+    { "timestamp": "2026-12-26T10:00:00.000Z", "latencyMs": 112, "errorRate": 0.4, "cpuUsage": 33, "memoryUsage": 40, "throughput": 248, "requestCount": 1000 },
+    { "timestamp": "2026-12-26T10:01:00.000Z", "latencyMs": 118, "errorRate": 0.5, "cpuUsage": 35, "memoryUsage": 41, "throughput": 252, "requestCount": 1020 },
+    { "timestamp": "2026-12-26T10:02:00.000Z", "latencyMs": 124, "errorRate": 0.3, "cpuUsage": 34, "memoryUsage": 42, "throughput": 250, "requestCount": 990 },
+    { "timestamp": "2026-12-26T10:03:00.000Z", "latencyMs": 115, "errorRate": 0.4, "cpuUsage": 36, "memoryUsage": 41, "throughput": 255, "requestCount": 1010 },
+    { "timestamp": "2026-12-26T10:04:00.000Z", "latencyMs": 121, "errorRate": 0.5, "cpuUsage": 34, "memoryUsage": 40, "throughput": 249, "requestCount": 1005 },
+    { "timestamp": "2026-12-26T10:05:00.000Z", "latencyMs": 119, "errorRate": 0.4, "cpuUsage": 35, "memoryUsage": 42, "throughput": 258, "requestCount": 1030 },
+    { "timestamp": "2026-12-26T10:06:00.000Z", "latencyMs": 116, "errorRate": 0.3, "cpuUsage": 33, "memoryUsage": 41, "throughput": 254, "requestCount": 1015 },
+    { "timestamp": "2026-12-26T10:07:00.000Z", "latencyMs": 122, "errorRate": 0.4, "cpuUsage": 35, "memoryUsage": 42, "throughput": 247, "requestCount": 995 },
+    { "timestamp": "2026-12-26T10:08:00.000Z", "latencyMs": 117, "errorRate": 0.5, "cpuUsage": 34, "memoryUsage": 40, "throughput": 253, "requestCount": 1025 },
+    { "timestamp": "2026-12-26T10:09:00.000Z", "latencyMs": 120, "errorRate": 0.4, "cpuUsage": 35, "memoryUsage": 41, "throughput": 251, "requestCount": 1000 },
+    { "timestamp": "2026-12-26T10:10:00.000Z", "latencyMs": 114, "errorRate": 0.3, "cpuUsage": 33, "memoryUsage": 40, "throughput": 256, "requestCount": 1040 },
+    { "timestamp": "2026-12-26T10:11:00.000Z", "latencyMs": 123, "errorRate": 0.4, "cpuUsage": 36, "memoryUsage": 42, "throughput": 250, "requestCount": 1010 }
+  ]
+}

@@ -96,10 +96,14 @@ export const deleteService = asyncHandler(async (req, res) => {
     throw ApiError.forbidden('You do not have access to this service');
   }
 
+  // Lifecycle rule (C0-007): deleting a service removes it from the active service
+  // registry while intentionally retaining historical deployments, metrics, and
+  // evaluations (which snapshot serviceName) for auditability.
   await service.deleteOne();
 
   res.status(200).json({
     success: true,
-    message: 'Service deleted successfully',
+    message:
+      'Service deleted from registry. Historical deployments, metrics, and evaluations are intentionally retained for auditability.',
   });
 });

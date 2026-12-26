@@ -2,6 +2,46 @@ import { Deployment, Project, Service } from '../models/index.js';
 import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
+/**
+ * Ensures a baseline deployment exists, is owned by the caller, is not self-referencing,
+ * and matches the target deployment's project, serviceName, and environment.
+ */
+const validateBaselineDeployment = async ({
+  baselineDeploymentId,
+  ownerId,
+  projectId,
+  serviceName,
+  environment,
+  currentDeploymentId = null,
+}) => {
+  if (currentDeploymentId && baselineDeploymentId === currentDeploymentId.toString()) {
+    throw ApiError.badRequest('A deployment cannot be its own baseline');
+  }
+
+  const baseline = await Deployment.findById(baselineDeploymentId);
+  if (!baseline) {
+    throw ApiError.badRequest('Referenced baseline deployment not found');
+  }
+  if (!baseline.ownerId.equals(ownerId)) {
+    throw ApiError.forbidden('You do not have access to the baseline deployment');
+  }
+  if (!baseline.projectId.equals(projectId)) {
+    throw ApiError.badRequest('Baseline deployment must belong to the same project');
+  }
+  if (baseline.serviceName !== serviceName) {
+    throw ApiError.badRequest(
+      `Baseline deployment service '${baseline.serviceName}' does not match deployment service '${serviceName}'`
+    );
+  }
+  if (baseline.environment !== environment) {
+    throw ApiError.badRequest(
+      `Baseline deployment environment '${baseline.environment}' does not match deployment environment '${environment}'`
+    );
+  }
+
+  return baseline;
+};
+
 export const listDeployments = asyncHandler(async (req, res) => {
   const { page, limit, projectId, environment, serviceName, status } =
     req.validated.query;
@@ -74,23 +114,18 @@ export const createDeployment = asyncHandler(async (req, res) => {
     );
   }
 
-  // Validate baseline deployment if provided
+  // Validate baseline matches project, serviceName, and environment (C0-001)
   if (baselineDeploymentId) {
-    const baseline = await Deployment.findById(baselineDeploymentId);
-    if (!baseline) {
-      throw ApiError.badRequest('Referenced baseline deployment not found');
-    }
-    if (!baseline.ownerId.equals(req.user._id)) {
-      throw ApiError.forbidden('You do not have access to the baseline deployment');
-    }
-    if (!baseline.projectId.equals(project._id)) {
-      throw ApiError.badRequest(
-        'Baseline deployment must belong to the same project'
-      );
-    }
+    await validateBaselineDeployment({
+      baselineDeploymentId,
+      ownerId: req.user._id,
+      projectId: project._id,
+      serviceName: service.name,
+      environment,
+    });
   }
 
-  // Determine redeployment number; prevent exact duplicate (same version + same redeploymentNumber)
+  // Determine redeployment number (enforced race-safely by unique compound index C0-002)
   let resolvedRedeploymentNumber = redeploymentNumber;
   if (resolvedRedeploymentNumber !== undefined) {
     const duplicate = await Deployment.findOne({
@@ -117,20 +152,31 @@ export const createDeployment = asyncHandler(async (req, res) => {
     resolvedRedeploymentNumber = latest ? latest.redeploymentNumber + 1 : 1;
   }
 
-  const deployment = await Deployment.create({
-    projectId: project._id,
-    ownerId: req.user._id,
-    serviceName: service.name,
-    version,
-    redeploymentNumber: resolvedRedeploymentNumber,
-    commitHash,
-    environment,
-    deployedAt: deployedAt || new Date(),
-    status,
-    baselineDeploymentId: baselineDeploymentId || null,
-    releaseNotes,
-    isDemo,
-  });
+  let deployment;
+  try {
+    deployment = await Deployment.create({
+      projectId: project._id,
+      ownerId: req.user._id,
+      serviceName: service.name,
+      version,
+      redeploymentNumber: resolvedRedeploymentNumber,
+      commitHash,
+      environment,
+      deployedAt: deployedAt || new Date(),
+      status,
+      baselineDeploymentId: baselineDeploymentId || null,
+      releaseNotes,
+      isDemo,
+    });
+  } catch (err) {
+    // Handle concurrent duplicate-key race cleanly as HTTP 409
+    if (err.code === 11000) {
+      throw ApiError.conflict(
+        `Deployment '${service.name}@${version}' (redeployment #${resolvedRedeploymentNumber}) already exists in '${environment}'. Retry with an incremented redeploymentNumber.`
+      );
+    }
+    throw err;
+  }
 
   res.status(201).json({
     success: true,
@@ -142,7 +188,10 @@ export const getDeploymentById = asyncHandler(async (req, res) => {
   const { id } = req.validated.params;
   const deployment = await Deployment.findById(id)
     .populate('projectId', 'name environments')
-    .populate('baselineDeploymentId', 'deploymentCode version redeploymentNumber environment deployedAt status');
+    .populate(
+      'baselineDeploymentId',
+      'deploymentCode version redeploymentNumber serviceName environment deployedAt status'
+    );
 
   if (!deployment) {
     throw ApiError.notFound('Deployment not found');
@@ -174,21 +223,14 @@ export const updateDeployment = asyncHandler(async (req, res) => {
     if (baselineDeploymentId === null) {
       deployment.baselineDeploymentId = null;
     } else {
-      if (baselineDeploymentId === deployment._id.toString()) {
-        throw ApiError.badRequest('A deployment cannot be its own baseline');
-      }
-      const baseline = await Deployment.findById(baselineDeploymentId);
-      if (!baseline) {
-        throw ApiError.badRequest('Referenced baseline deployment not found');
-      }
-      if (!baseline.ownerId.equals(req.user._id)) {
-        throw ApiError.forbidden('You do not have access to the baseline deployment');
-      }
-      if (!baseline.projectId.equals(deployment.projectId)) {
-        throw ApiError.badRequest(
-          'Baseline deployment must belong to the same project'
-        );
-      }
+      const baseline = await validateBaselineDeployment({
+        baselineDeploymentId,
+        ownerId: req.user._id,
+        projectId: deployment.projectId,
+        serviceName: deployment.serviceName,
+        environment: deployment.environment,
+        currentDeploymentId: deployment._id,
+      });
       deployment.baselineDeploymentId = baseline._id;
     }
   }

@@ -77,12 +77,14 @@ const policyHistoryEntrySchema = new mongoose.Schema(
   {
     version: { type: Number, required: true },
     name: { type: String, required: true },
+    description: { type: String, default: '' },
     environment: { type: String, required: true },
     warningBehavior: { type: String, required: true },
     minSampleCount: { type: Number, required: true },
     windowMinutes: { type: Number, required: true },
     regressionThresholds: { type: mongoose.Schema.Types.Mixed, required: true },
     conditions: { type: [conditionSchema], required: true },
+    active: { type: Boolean, required: true, default: true },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
     savedAt: { type: Date, default: Date.now },
   },
@@ -179,6 +181,15 @@ const releasePolicySchema = new mongoose.Schema(
 
 releasePolicySchema.index({ ownerId: 1, environment: 1, active: 1 });
 releasePolicySchema.index({ projectId: 1, environment: 1, active: 1 });
+// RG-06: Enforce at most one active policy per (ownerId, projectId, environment) scope
+releasePolicySchema.index(
+  { ownerId: 1, projectId: 1, environment: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { active: true },
+    name: 'unique_active_policy_per_scope',
+  }
+);
 
 export const ReleasePolicy =
   mongoose.models.ReleasePolicy || mongoose.model('ReleasePolicy', releasePolicySchema);

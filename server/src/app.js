@@ -21,9 +21,18 @@ const app = express();
 
 // Security & HTTP middleware
 app.use(helmet());
+const allowedOrigins = (env.clientOrigin || '')
+  .split(',')
+  .map((o) => o.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 app.use(
   cors({
-    origin: env.clientOrigin,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.length === 0) return callback(null, true);
+      const normalized = origin.replace(/\/+$/, '');
+      if (allowedOrigins.includes(normalized)) return callback(null, true);
+      return callback(null, false);
+    },
     credentials: true,
   })
 );

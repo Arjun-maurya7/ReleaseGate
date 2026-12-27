@@ -74,7 +74,7 @@ export const SettingsPage = () => {
           </div>
           <div className="pt-2">
             <a
-              href="/api/docs"
+              href={`${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')}/docs`}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary text-xs inline-flex items-center gap-1.5"

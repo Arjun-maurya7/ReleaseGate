@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ExternalLink, CheckCircle2, XCircle } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { healthApi } from '../services/api';
+import { API_BASE_URL, healthApi } from '../services/api';
 import { PageHeader } from '../components/ui';
 import { formatDateTime } from '../utils/formatters';
 
@@ -74,7 +74,7 @@ export const SettingsPage = () => {
           </div>
           <div className="pt-2">
             <a
-              href={`${(import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '')}/docs`}
+              href={`${API_BASE_URL}/docs`}
               target="_blank"
               rel="noreferrer"
               className="btn-secondary text-xs inline-flex items-center gap-1.5"
